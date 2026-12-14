@@ -2,6 +2,8 @@
 
 Formroom is a 3D mockup editor for print and packaging. Open the **Shape**, **Material**, **Artwork**, or **Scene** tool to edit that part of the mockup. Use **2D** for a flat wireframe and **Inspect** for a clean view.
 
+Browsers without WebGL use a Canvas viewport with simplified lighting. The mockup stays editable and exports use the same geometry.
+
 ## Run locally
 
 Requires Node.js 22.12 or newer. Install [Blender](https://www.blender.org/download/) and make the `blender` executable available on your `PATH` for native `.blend` import and export.

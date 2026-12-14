@@ -374,7 +374,7 @@ async function openDoc(next) {
     } catch (error) {
       if (sequence === openSequence) { stageMessage('Unable to display this model'); notify(error.message, true); }
     }
-  } else stageMessage('WebGL is unavailable in this browser.');
+  } else stageMessage('This browser could not render the mockup.');
   byId('zoom-level').textContent = '100%';
   queueSave();
 }
@@ -459,7 +459,7 @@ async function exportFile(format) {
 
 async function importModel(file) {
   if (!file || historyLocked) return;
-  if (!stage) { notify('WebGL is required to import models.', true); return; }
+  if (!stage) { notify('This browser could not start the model viewer.', true); return; }
   const extension = file.name.split('.').pop().toLowerCase();
   if (hosted && extension === 'blend') { notify('Export the model from Blender as GLB to import it here.', true); return; }
   if (!['glb', 'gltf', 'obj', 'blend'].includes(extension)) { notify('Choose a GLB, glTF, OBJ or Blender file.', true); return; }

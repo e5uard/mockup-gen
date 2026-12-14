@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { materials, templates, getAsset } from './data.js';
 import { sampleArtwork } from './art.js';
+import { CanvasPreview, registerPreviewGrid } from './canvas-preview.js';
 
 const previewHeight = 3.15;
 const images = new Map();
@@ -53,6 +54,7 @@ function sheetGeometry(width, realWidth) {
   const down = 80;
   const face = new THREE.PlaneGeometry(width, previewHeight, across, down);
   const back = face.clone();
+  registerPreviewGrid(face, back, across, down);
   const rim = new THREE.BufferGeometry();
   const stride = across + 1;
   const edge = [];
@@ -205,16 +207,29 @@ function paintSurface(ctx, settings, preset, originalMap) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
+function makeRenderer() {
+  const canvas = document.createElement('canvas');
+  const attributes = { antialias: true, alpha: true, preserveDrawingBuffer: true };
+  try {
+    const context = canvas.getContext('webgl2', attributes);
+    if (context) {
+      const renderer = new THREE.WebGLRenderer({ ...attributes, canvas, context });
+      renderer.setClearColor(0x000000, 0);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.VSMShadowMap;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      return renderer;
+    }
+  } catch { /* Continue with the Canvas viewport if WebGL initialization fails. */ }
+  return new CanvasPreview();
+}
+
 export class Stage {
   constructor(container, callbacks) {
     this.container = container;
     this.callbacks = callbacks;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    this.renderer.setClearColor(0x000000, 0);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.VSMShadowMap;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer = makeRenderer();
     this.renderer.domElement.setAttribute('aria-label', 'Interactive mockup viewport');
     container.prepend(this.renderer.domElement);
     this.scene = new THREE.Scene();
@@ -239,12 +254,14 @@ export class Stage {
     this.ground.position.z = -1.04;
     this.ground.receiveShadow = true;
     this.scene.add(this.ground);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.scene.environment = pmrem.fromScene(room, .045).texture;
-    this.scene.environmentIntensity = .39;
-    room.dispose();
-    pmrem.dispose();
+    if (this.renderer.isWebGLRenderer) {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const room = new RoomEnvironment();
+      this.scene.environment = pmrem.fromScene(room, .045).texture;
+      this.scene.environmentIntensity = .39;
+      room.dispose();
+      pmrem.dispose();
+    }
     this.grain = grainMap();
     this.modelCache = new Map();
     this.objectParts = [];
